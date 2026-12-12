@@ -1,5 +1,5 @@
 {
-  "fingerprint": "3700550c5a15be370f116f3c57ca9a0b8ac593dcefefda07c408f9b68b5886c1",
+  "fingerprint": "ef4a48b8e7dd986a34c0f161d3864da858944599caff5b6fe2622072d24a64b6",
   "routers": {
     "deeptutor.api.routers.auth:router": [
       {
@@ -53,6 +53,38 @@
       {
         "path": "/session-handoff/complete",
         "name": "complete_session_handoff",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/qr-pairing",
+        "name": "create_qr_pairing",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/qr-pairing/redeem",
+        "name": "redeem_qr_pairing",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/qr-pairing/devices",
+        "name": "list_qr_paired_devices",
+        "kind": "http",
+        "methods": [
+          "GET"
+        ]
+      },
+      {
+        "path": "/qr-pairing/devices/{device_id}/revoke",
+        "name": "revoke_qr_paired_device",
         "kind": "http",
         "methods": [
           "POST"
