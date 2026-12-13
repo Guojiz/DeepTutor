@@ -6936,5 +6936,22 @@
   "Builds and updates the central interactive whiteboard during live voice sessions.": "在实时语音教学中快速构建并更新中央互动白板。",
   "Live deep thinker": "实时深度思考模型",
   "Verifies multi-step reasoning and prepares progressive hints behind live voice sessions.": "在实时语音教学后台进行严谨推导并拆分渐进式提示。",
-  "Live voice teaching": "实时语音教学"
+  "Live voice teaching": "实时语音教学",
+  "Mobile QR pairing": "移动端扫码配对",
+  "Generate a 60-second burn-after-use QR code to bind a mobile client over HTTPS, Tailscale, or a private overlay network.": "生成 60 秒有效、核销即焚的一次性二维码，通过 HTTPS、Tailscale 或私有叠加网络绑定移动端设备。",
+  "Gateway URL for mobile": "移动端访问网关地址",
+  "https://my-mac.tailnet.ts.net": "https://my-mac.tailnet.ts.net",
+  "Device label": "设备标签",
+  "iPad or phone name": "iPad 或手机名称",
+  "Allow Tailscale and private LAN overlay": "允许 Tailscale 与私有局域网叠加地址",
+  "Permit CGNAT (100.64.0.0/10), *.ts.net, and RFC1918 endpoints for self-hosted personal gateways.": "允许自托管个人网关使用 CGNAT (100.64.0.0/10)、*.ts.net 及 RFC1918 私有网段地址。",
+  "Generate 60s QR code": "生成 60 秒二维码",
+  "Regenerate 60s QR code": "重新生成 60 秒二维码",
+  "Enter a reachable gateway URL before generating a pairing code.": "生成配对码前请先填写移动端可达的网关 URL。",
+  "Failed to generate mobile pairing code.": "生成移动端配对二维码失败。",
+  "Failed to revoke paired device.": "吊销已绑定设备失败。",
+  "Mobile pairing QR code": "移动端配对二维码",
+  "Valid for 60 seconds and burned on first scan.": "60 秒内有效，首次扫码核销即焚。",
+  "Paired mobile devices": "已配对移动设备",
+  "No paired mobile devices yet.": "暂无已配对移动设备。"
 }
