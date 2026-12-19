@@ -1,5 +1,5 @@
 {
-  "fingerprint": "fb621dac7b97c4f2f678ed16a81cae3777a4bef64f2cd3da3c3a55790b2a1aa6",
+  "fingerprint": "60a49abdb079f0cf86e74c79431afe1907f0b45dbfb544556d43d0da93896015",
   "routers": {
     "deeptutor.api.routers.auth:router": [
       {
@@ -1599,6 +1599,78 @@
         "kind": "http",
         "methods": [
           "GET"
+        ]
+      },
+      {
+        "path": "/vibe/branches",
+        "name": "list_vibe_branches",
+        "kind": "http",
+        "methods": [
+          "GET"
+        ]
+      },
+      {
+        "path": "/vibe/branches/fork",
+        "name": "fork_vibe_branch",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/vibe/branches/merge",
+        "name": "merge_vibe_branch",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/vibe/branches/promote",
+        "name": "promote_vibe_branch",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/vibe/artifacts",
+        "name": "list_vibe_artifacts",
+        "kind": "http",
+        "methods": [
+          "GET"
+        ]
+      },
+      {
+        "path": "/vibe/artifacts",
+        "name": "save_vibe_artifact",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/vibe/artifacts/extract",
+        "name": "extract_vibe_artifact",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/vibe/artifacts/combine",
+        "name": "combine_vibe_artifacts",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/vibe/retell-diff",
+        "name": "create_vibe_retell_diff",
+        "kind": "http",
+        "methods": [
+          "POST"
         ]
       }
     ],
