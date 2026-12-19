@@ -146,6 +146,7 @@ export default function CreateKbModal({
   const [mode, setMode] = useState<Mode>("new");
   const [name, setName] = useState("");
   const [provider, setProvider] = useState("llamaindex");
+  const [showAdvancedEngine, setShowAdvancedEngine] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [pageIndexMode, setPageIndexMode] = useState<"" | "flash" | "standard">(
     "",
@@ -275,12 +276,17 @@ export default function CreateKbModal({
     setFiles([]);
     setPageIndexMode("");
     setError(null);
-    const initialProvider = createProviders(providers).find(
+    const availableCreateProviders = createProviders(providers);
+    const initialProvider = availableCreateProviders.find(
       (item) => item.id === initialSource,
     )?.id;
-    setProvider(
-      initialProvider || createProviders(providers)[0]?.id || "llamaindex",
-    );
+    const sag2Default = availableCreateProviders.find(
+      (item) => item.id === "sag2" && item.configured !== false,
+    )?.id;
+    const resolvedProvider =
+      initialProvider || sag2Default || availableCreateProviders[0]?.id || "llamaindex";
+    setProvider(resolvedProvider);
+    setShowAdvancedEngine(Boolean(initialProvider && initialProvider !== "sag2"));
     setLinkSource(initialSource || firstLinkable || OBSIDIAN_SOURCE);
     setFolderPath("");
     setProbe(null);
@@ -353,6 +359,10 @@ export default function CreateKbModal({
           ];
         } else if (provider === "pageindex-oss") {
           summary = [t("Uses the globally active chat model")];
+        } else if (provider === "sag2") {
+          summary = [
+            t("Zero-config local index · no embedding model required"),
+          ];
         }
         if (!cancelled) setEngineDefaultSummary(summary);
       } catch {
@@ -678,6 +688,8 @@ export default function CreateKbModal({
             providers={createProviders(providers)}
             provider={provider}
             setProvider={setProvider}
+            showAdvancedEngine={showAdvancedEngine}
+            setShowAdvancedEngine={setShowAdvancedEngine}
             submitting={submitting}
             providerUnavailable={providerUnavailable}
             providerNeedsKey={providerNeedsKey}
@@ -863,6 +875,8 @@ function NewModeFields({
   providers,
   provider,
   setProvider,
+  showAdvancedEngine,
+  setShowAdvancedEngine,
   activeProvider,
   engineDefaultSummary,
   modeOptions,
@@ -886,6 +900,8 @@ function NewModeFields({
   providers: RagProviderSummary[];
   provider: string;
   setProvider: (id: string) => void;
+  showAdvancedEngine: boolean;
+  setShowAdvancedEngine: (open: boolean | ((prev: boolean) => boolean)) => void;
   activeProvider?: RagProviderSummary;
   engineDefaultSummary: string[];
   modeOptions: string[];
@@ -910,12 +926,61 @@ function NewModeFields({
   const readinessReason = providers.find(
     (item) => item.id === provider,
   )?.readiness_reason;
+  const hasSag2 = providers.some(
+    (item) => item.id === "sag2" && item.configured !== false,
+  );
+  const isZeroUiDefault = provider === "sag2" && hasSag2 && !showAdvancedEngine;
+
   return (
     <>
+      {isZeroUiDefault ? (
+        <div
+          data-testid="zero-ui-retrieval-banner"
+          className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--muted)]/30 px-3.5 py-2.5"
+        >
+          <div className="min-w-0">
+            <div className="text-[12.5px] font-medium text-[var(--foreground)]">
+              {t("Instant zero-config retrieval")}
+            </div>
+            <p className="mt-0.5 text-[11px] leading-snug text-[var(--muted-foreground)]">
+              {t(
+                "Documents become searchable right after upload without configuring an embedding model.",
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="toggle-advanced-engine"
+            onClick={() => setShowAdvancedEngine(true)}
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)]"
+          >
+            {t("Advanced")}
+            <ChevronRight className="h-3 w-3" />
+          </button>
+        </div>
+      ) : null}
+
+      {!isZeroUiDefault ? (
+        <>
       <div>
-        <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
-          {t("Index engine")}
-        </label>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <label className="block text-[11px] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
+            {t("Index engine")}
+          </label>
+          {hasSag2 && (
+            <button
+              type="button"
+              onClick={() => {
+                setProvider("sag2");
+                setRetrievalMode("");
+                setShowAdvancedEngine(false);
+              }}
+              className="text-[11px] font-medium text-[var(--primary)] hover:underline"
+            >
+              {t("Use instant default")}
+            </button>
+          )}
+        </div>
         <div className="grid gap-2 sm:grid-cols-2">
           {providers.map((p) => {
             const selected = provider === p.id;
@@ -1098,6 +1163,8 @@ function NewModeFields({
           </p>
         </div>
       )}
+        </>
+      ) : null}
 
       {connectionForm ?? (
         <div>
