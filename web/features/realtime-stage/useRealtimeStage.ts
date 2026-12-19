@@ -365,6 +365,8 @@ export interface RealtimeStageController {
   activeHint: string | null;
   actionLog: ActionTimelineEntry[];
   micActive: boolean;
+  silentMode?: boolean;
+  setSilentMode?: (next: boolean) => void;
   cameraActive: boolean;
   screenShareActive: boolean;
   videoStream: MediaStream | null;
@@ -385,7 +387,7 @@ export interface RealtimeStageController {
   lastError: string | null;
   connect: () => void;
   disconnect: () => void;
-  sendText: (text: string) => void;
+  sendText: (text: string, options?: { keepAudio?: boolean }) => void;
   sendUiEvent: (event: string, payload: Record<string, unknown>) => void;
   sendStageState: (state: Record<string, unknown>) => void;
   sendStageVisualFrame: (b64Jpeg: string) => void;

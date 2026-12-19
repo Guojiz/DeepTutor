@@ -4,6 +4,7 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -63,9 +64,11 @@ export function RealtimeStageProvider({ children }: { children: ReactNode }) {
   >([]);
   const boundSessionIdRef = useRef<string | null>(null);
   const requestRef = useRef<RealtimeStageLaunchRequest | null>(null);
-  requestRef.current = request;
-
   const closeRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    requestRef.current = request;
+  }, [request]);
 
   const controller = useRealtimeStage({
     enabled: isOpen,
@@ -106,7 +109,9 @@ export function RealtimeStageProvider({ children }: { children: ReactNode }) {
     currentReq?.onClosed?.(savedSid ?? null);
   }, [controller.boundSessionId]);
 
-  closeRef.current = closeRealtimeStage;
+  useEffect(() => {
+    closeRef.current = closeRealtimeStage;
+  }, [closeRealtimeStage]);
 
   const openRealtimeStage = useCallback(
     (next?: RealtimeStageLaunchRequest) => {
