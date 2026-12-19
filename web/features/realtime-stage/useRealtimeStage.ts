@@ -21,6 +21,8 @@ export interface RealtimeStageOptions {
   workspaceId?: string;
   knowledgeBases?: string[];
   initialPrompt?: string;
+  initialSandboxHtml?: string;
+  initialSandboxSceneId?: string;
   initialAttachments?: RealtimeSeedAttachment[];
   onInitialAttachmentsConsumed?: () => void;
   onSessionBound?: (sessionId: string) => void;
@@ -1380,6 +1382,10 @@ export function useRealtimeStage(
       initialPromptSentRef.current = false;
       resetSessionState();
       return undefined;
+    }
+    if (optsRef.current.initialSandboxHtml) {
+      setSandboxHtml(optsRef.current.initialSandboxHtml);
+      setSandboxSceneId(optsRef.current.initialSandboxSceneId || "saved_artifact");
     }
     connect();
     void startMicCapture({ silentIfUnsupported: true });

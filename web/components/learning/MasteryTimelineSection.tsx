@@ -392,6 +392,9 @@ export function MasteryTimelineSection({
 
               {modelArtifacts.map((art) => {
                 const checked = selectedArtifactIds.includes(art.id);
+                const hasInteractiveHtml =
+                  art.kind === "interactive_sandbox" ||
+                  Boolean(art.content && /<html|<!doctype\s+html|<svg/i.test(art.content));
                 return (
                   <article
                     key={art.id}
@@ -421,6 +424,11 @@ export function MasteryTimelineSection({
                         <span className="truncate text-[13px] font-medium text-[var(--foreground)]">
                           {art.title}
                         </span>
+                        {hasInteractiveHtml ? (
+                          <span className="shrink-0 rounded-full bg-[var(--primary)]/10 px-1.5 py-0.5 text-[10px] font-medium text-[var(--primary)]">
+                            {t("Interactive board")}
+                          </span>
+                        ) : null}
                       </button>
                       <button
                         type="button"
@@ -429,6 +437,8 @@ export function MasteryTimelineSection({
                             topic: art.title,
                             subject: art.subject || effectiveSubject || "general",
                             mode: "lesson",
+                            initialSandboxHtml: hasInteractiveHtml ? art.content : undefined,
+                            initialSandboxSceneId: hasInteractiveHtml ? art.id : undefined,
                             initialPrompt: `请结合我沉淀的卡片「${art.title}」在白板上再讲一遍核心思路。`,
                           })
                         }

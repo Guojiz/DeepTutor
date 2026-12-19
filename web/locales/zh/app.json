@@ -7011,5 +7011,6 @@
   "Valid for {{seconds}}s": "有效剩余 {{seconds}} 秒",
   "Your model": "你的模型",
   "Zero-config local index · no embedding model required": "免配置本地索引 · 无需 Embedding 模型",
-  "Model cards": "解题模型卡"
+  "Model cards": "解题模型卡",
+  "Interactive board": "互动白板"
 }

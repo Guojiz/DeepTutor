@@ -7011,5 +7011,6 @@
   "Valid for {{seconds}}s": "Valid for {{seconds}}s",
   "Your model": "Your model",
   "Zero-config local index · no embedding model required": "Zero-config local index · no embedding model required",
-  "Model cards": "Model cards"
+  "Model cards": "Model cards",
+  "Interactive board": "Interactive board"
 }

@@ -123,6 +123,7 @@ export default function RealtimeCoControlPanel({
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const docInputRef = useRef<HTMLInputElement | null>(null);
   const pipVideoRef = useRef<HTMLVideoElement | null>(null);
+  const autoSavedSceneIdsRef = useRef<Set<string>>(new Set());
 
   const {
     connected,
@@ -383,12 +384,17 @@ export default function RealtimeCoControlPanel({
         title: currentTopic || sandboxSceneId || "白板模型卡",
         layer: "L1_model",
         subject: initialSubject,
+        kind: "interactive_sandbox",
         steps:
           steps.length > 0
             ? steps
             : [currentTopic || "当前交互白板快照"],
+        content: sandboxHtml,
         branch_name: activeBranch?.name || "main",
       });
+      if (sandboxSceneId) {
+        autoSavedSceneIdsRef.current.add(sandboxSceneId);
+      }
       setStageNotice("已沉淀到知识账本");
     } catch (err) {
       setStageNotice(err instanceof Error ? err.message : "沉淀卡片失败");
@@ -396,6 +402,33 @@ export default function RealtimeCoControlPanel({
       setSavingCard(false);
     }
   }, [activeBranch?.name, currentTopic, initialSubject, sandboxHtml, sandboxSceneId, savingCard]);
+
+  // Auto-persist generated interactive teaching sandboxes (skip blank scratchpad & already-saved scenes)
+  useEffect(() => {
+    if (
+      !sandboxHtml ||
+      !sandboxSceneId ||
+      sandboxSceneId === "free_whiteboard" ||
+      sandboxSceneId.startsWith("art-") ||
+      sandboxSceneId === "saved_artifact"
+    ) {
+      return;
+    }
+    if (autoSavedSceneIdsRef.current.has(sandboxSceneId)) return;
+    autoSavedSceneIdsRef.current.add(sandboxSceneId);
+    const steps = extractStepsFromHtml(sandboxHtml);
+    void saveVibeArtifact({
+      title: currentTopic || sandboxSceneId,
+      layer: "L1_model",
+      subject: initialSubject,
+      kind: "interactive_sandbox",
+      steps: steps.length > 0 ? steps : [currentTopic || sandboxSceneId],
+      content: sandboxHtml,
+      branch_name: activeBranch?.name || "main",
+    }).catch(() => {
+      // Non-fatal background artifact capture; user can still click save manually.
+    });
+  }, [activeBranch?.name, currentTopic, initialSubject, sandboxHtml, sandboxSceneId]);
 
   // Single mutually-exclusive status slot (never stacks error + hint + handoff + caption)
   const statusSlot = useMemo(() => {

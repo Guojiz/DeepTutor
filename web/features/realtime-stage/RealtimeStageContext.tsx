@@ -26,6 +26,8 @@ export interface RealtimeStageLaunchRequest {
   kpId?: string;
   mode?: RealtimeLaunchMode;
   initialPrompt?: string;
+  initialSandboxHtml?: string;
+  initialSandboxSceneId?: string;
   sessionId?: string | null;
   workspaceId?: string;
   knowledgeBases?: string[];
@@ -76,6 +78,8 @@ export function RealtimeStageProvider({ children }: { children: ReactNode }) {
     workspaceId: request?.workspaceId || activeWorkspaceId() || "",
     knowledgeBases: request?.knowledgeBases,
     initialPrompt: request?.initialPrompt,
+    initialSandboxHtml: request?.initialSandboxHtml,
+    initialSandboxSceneId: request?.initialSandboxSceneId,
     initialAttachments: seedAttachments,
     onInitialAttachmentsConsumed: () => setSeedAttachments([]),
     onSessionBound: (sid) => {

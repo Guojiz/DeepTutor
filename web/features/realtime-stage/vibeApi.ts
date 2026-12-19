@@ -114,8 +114,10 @@ export async function saveVibeArtifact(input: {
   title: string;
   layer: ArtifactLayer;
   subject?: string;
+  kind?: string;
   terms?: string[];
   steps?: Array<Record<string, unknown> | string>;
+  content?: string;
   branch_name?: string;
 }): Promise<VibeArtifact> {
   const res = await apiFetch(apiUrl("/api/mastery-paths/vibe/artifacts"), {
