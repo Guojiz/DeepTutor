@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
   ArrowRight,
+  AudioLines,
   BookOpen,
   Compass,
   LayoutGrid,
@@ -45,6 +46,7 @@ import { MasteryPathCrumb } from "@/components/layout/instance-crumbs";
 import { ReviewTrail } from "@/components/space/learning/ReviewTrail";
 import { SessionCamp } from "@/components/space/learning/SessionCamp";
 import { MasteryTimelineSection } from "@/components/learning/MasteryTimelineSection";
+import { useRealtimeStageLauncher } from "@/features/realtime-stage/RealtimeStageContext";
 import { useMasteryPathActivity } from "@/hooks/useMasteryPathActivity";
 import {
   deleteProgress,
@@ -74,6 +76,7 @@ export default function MasteryTopicPage() {
   const pathId = String(params.pathId || "");
   const router = useRouter();
   const { t, i18n } = useTranslation();
+  const { openRealtimeStage } = useRealtimeStageLauncher();
   const zh = Boolean(i18n.language?.toLowerCase().startsWith("zh"));
   const [topic, setTopic] = useState<MasteryTopic | null>(null);
   const [sessions, setSessions] = useState<TopicSession[]>([]);
@@ -588,35 +591,59 @@ export default function MasteryTopicPage() {
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           ) : (
-            <Link
-              onClick={() => {
-                if (topic.next.action === "review") {
-                  setPendingPrompt(
-                    masteryOpeningMessage("review", t as Translate, {
-                      dueTitles: topic.next.knowledge_point_name
-                        ? [topic.next.knowledge_point_name]
-                        : [],
-                    }),
-                    masteryOpeningScope(pathId, "review"),
-                  );
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="mastery-voice-check-button"
+                onClick={() => {
+                  const kpName = topic.next.knowledge_point_name || displayName;
+                  const isReview = topic.next.action === "review";
+                  openRealtimeStage({
+                    topic: kpName,
+                    subject: displayName,
+                    mode: isReview ? "review" : "lesson",
+                    initialPrompt: isReview
+                      ? `请针对「${displayName}」中到期的知识点「${kpName}」，开始一次 3 分钟语音抽查，先问第一个核心问题。`
+                      : `请针对「${displayName}」的当前知识点「${kpName}」，用实时语音和交互白板带我一步步讲透。`,
+                  });
+                }}
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--primary)]/35 bg-[var(--primary)]/10 px-3 text-[13px] font-medium text-[var(--primary)] transition hover:bg-[var(--primary)]/18"
+              >
+                <AudioLines className="h-3.5 w-3.5" />
+                {topic.next.action === "review"
+                  ? t("3-min voice check")
+                  : t("Live voice lesson")}
+              </button>
+              <Link
+                onClick={() => {
+                  if (topic.next.action === "review") {
+                    setPendingPrompt(
+                      masteryOpeningMessage("review", t as Translate, {
+                        dueTitles: topic.next.knowledge_point_name
+                          ? [topic.next.knowledge_point_name]
+                          : [],
+                      }),
+                      masteryOpeningScope(pathId, "review"),
+                    );
+                  }
+                }}
+                href={
+                  topic.next.action === "review"
+                    ? masterySessionRoute(pathId, "review")
+                    : continuationSessionId
+                      ? existingMasterySessionRoute(pathId, continuationSessionId)
+                      : masterySessionsRoute(pathId)
                 }
-              }}
-              href={
-                topic.next.action === "review"
-                  ? masterySessionRoute(pathId, "review")
-                  : continuationSessionId
-                    ? existingMasterySessionRoute(pathId, continuationSessionId)
-                    : masterySessionsRoute(pathId)
-              }
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[var(--primary)] px-3.5 text-[13px] font-medium text-[var(--primary-foreground)] transition hover:opacity-90"
-            >
-              {nextCta
-                ? t(nextCta.en)
-                : topic.session_count > 0
-                  ? t("Continue learning")
-                  : t("Begin first waypoint")}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[var(--primary)] px-3.5 text-[13px] font-medium text-[var(--primary-foreground)] transition hover:opacity-90"
+              >
+                {nextCta
+                  ? t(nextCta.en)
+                  : topic.session_count > 0
+                    ? t("Continue learning")
+                    : t("Begin first waypoint")}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           )}
         </section>
 
@@ -787,7 +814,10 @@ export default function MasteryTopicPage() {
               onRetry={() => void loadSessions()}
               zh={zh}
             />
-            <MasteryTimelineSection />
+            <MasteryTimelineSection
+              subject={displayName}
+              topicTitle={displayName}
+            />
           </div>
         </div>
       </PageContainer>
