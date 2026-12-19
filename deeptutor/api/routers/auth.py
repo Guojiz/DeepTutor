@@ -1333,7 +1333,12 @@ async def revoke_qr_paired_device(
     from deeptutor.multi_user.qr_pairing import get_qr_pairing_store
 
     actor = (payload.username if payload else "") or "admin"
-    revoked = get_qr_pairing_store().revoke_device(device_id, revoked_by=actor)
+    scoped_user_id = None if (payload is None or payload.role == "admin") else payload.user_id
+    revoked = get_qr_pairing_store().revoke_device(
+        device_id,
+        revoked_by=actor,
+        user_id=scoped_user_id,
+    )
     if not revoked:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Paired device not found."

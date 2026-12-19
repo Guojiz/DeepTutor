@@ -32,7 +32,7 @@ export interface PairedMobileDevice {
   device_name: string;
   device_pubkey_jkt: string;
   endpoint: string;
-  paired_at: number;
+  created_at: number;
   revoked_at?: number | null;
 }
 

@@ -182,20 +182,20 @@ def test_qr_pairing_api_roundtrip(tmp_path: Path, monkeypatch) -> None:
 def test_discover_mobile_endpoints_prioritizes_tailscale_then_en0_and_strips_tun(
     monkeypatch,
 ) -> None:
-    import deeptutor.multi_user.qr_pairing as qp
+    import deeptutor.multi_user.mobile_discovery as md
 
     monkeypatch.setattr(
-        qp,
+        md,
         "_detect_tailscale_status",
         lambda: {"running": False, "dns_name": "", "ipv4": ""},
     )
-    monkeypatch.setattr(qp, "_detect_en0_ipv4", lambda: "172.16.235.167")
+    monkeypatch.setattr(md, "_detect_en0_ipv4", lambda: "172.16.235.167")
     monkeypatch.setattr(
-        qp,
+        md,
         "_detect_interface_ipv4s",
         lambda: (["172.16.235.167", "10.0.0.9"], ["198.18.0.1"]),
     )
-    monkeypatch.setattr(qp, "_detect_default_route_ip", lambda: "198.18.0.1")
+    monkeypatch.setattr(md, "_detect_default_route_ip", lambda: "198.18.0.1")
 
     lan_only = discover_mobile_endpoints(frontend_port=3782)
     assert lan_only["recommended_endpoint"] == "http://172.16.235.167:3782"
@@ -208,7 +208,7 @@ def test_discover_mobile_endpoints_prioritizes_tailscale_then_en0_and_strips_tun
 
     # When Tailscale is active, https://*.ts.net wins over plain HTTP LAN
     monkeypatch.setattr(
-        qp,
+        md,
         "_detect_tailscale_status",
         lambda: {
             "running": True,
@@ -255,3 +255,78 @@ def test_qr_pairing_endpoints_api_route(monkeypatch) -> None:
     assert data["recommended_endpoint"] == "http://172.16.235.167:3782"
     assert data["tun_hijack_detected"] is True
     assert data["rejected_tun_ips"] == ["198.18.0.1"]
+
+
+def test_qr_pairing_auth_enabled_jwt_verification_and_revocation(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from deeptutor.api.routers import auth as auth_router_mod
+    from deeptutor.multi_user import qr_pairing as qp
+    from deeptutor.services import auth as auth_service
+
+    store = QRPairingStore(db_path=tmp_path / "auth_qr.sqlite3")
+    monkeypatch.setattr(qp, "get_qr_pairing_store", lambda: store)
+    monkeypatch.setattr(qp, "load_or_create_auth_secret", lambda: "unit-test-auth-secret")
+    monkeypatch.setattr(auth_service, "AUTH_ENABLED", True)
+    monkeypatch.setattr(auth_service, "POCKETBASE_ENABLED", False)
+    monkeypatch.setattr(auth_service, "AUTH_SECRET", "unit-test-auth-secret")
+    monkeypatch.setattr(auth_service, "TOKEN_EXPIRE_HOURS", 24)
+    monkeypatch.setattr(auth_router_mod, "AUTH_ENABLED", True)
+    monkeypatch.setattr(auth_router_mod, "POCKETBASE_ENABLED", False)
+
+    admin_token = auth_service.create_token("owner", "admin", "u-owner")
+    app = FastAPI()
+    app.include_router(auth_router, prefix="/api/auth")
+    client = TestClient(app)
+
+    created = client.post(
+        "/api/auth/qr-pairing",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={
+            "endpoint": "https://home-mac.tail9999.ts.net",
+            "allow_private_overlay": True,
+            "device_label": "iPad Pro",
+        },
+    )
+    assert created.status_code == 200
+    pair_code = created.json()["qr_payload"]["pair_code"]
+
+    redeemed = client.post(
+        "/api/auth/qr-pairing/redeem",
+        json={
+            "pair_code": pair_code,
+            "device_pubkey": "p256-mobile-enclave-pubkey-abcdef0123456789",
+            "device_name": "iPad Pro",
+        },
+    )
+    assert redeemed.status_code == 200
+    mobile_token = redeemed.json()["access_token"]
+    device_id = redeemed.json()["device"]["device_id"]
+    assert device_id.startswith("qrdev_")
+
+    # Under AUTH_ENABLED=True, the QR-paired JWT must pass decode_token and authenticate API calls
+    decoded = auth_service.decode_token(mobile_token)
+    assert decoded is not None
+    assert decoded.user_id == "u-owner"
+    assert decoded.device_credential_id == device_id
+
+    authed_devices = client.get(
+        "/api/auth/qr-pairing/devices",
+        headers={"Authorization": f"Bearer {mobile_token}"},
+    )
+    assert authed_devices.status_code == 200
+    assert any(d["device_id"] == device_id for d in authed_devices.json()["devices"])
+
+    # Revoking the device immediately invalidates active QR-paired JWTs
+    revoked = client.post(
+        f"/api/auth/qr-pairing/devices/{device_id}/revoke",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert revoked.status_code == 200
+    assert auth_service.decode_token(mobile_token) is None
+
+    rejected = client.get(
+        "/api/auth/qr-pairing/devices",
+        headers={"Authorization": f"Bearer {mobile_token}"},
+    )
+    assert rejected.status_code == 401
