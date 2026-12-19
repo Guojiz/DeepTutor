@@ -14,6 +14,7 @@ import { ArrowRight, AudioLines, Compass, Plus, Sparkles } from 'lucide-react'
 
 import type { MasteryTopic } from '@/lib/learning-api'
 import { useRealtimeStageLauncher } from '@/features/realtime-stage/RealtimeStageContext'
+import { MasteryTimelineSection } from '@/components/learning/MasteryTimelineSection'
 import {
   masteryOpeningScope,
   masteryOpeningMessage,
@@ -159,6 +160,12 @@ export function TopicAtlas({
           }
         />
       ) : null}
+
+      {/* Space 2 Knowledge Ledger: always accessible on Mastery home so saved model cards,
+          gaps, retell comparisons, and learning footprints are never stranded before creating a path. */}
+      <div className="mt-9">
+        <MasteryTimelineSection />
+      </div>
     </LearningShell>
   )
 }

@@ -139,8 +139,7 @@ describe("KnowledgeTimelinePanel", () => {
                 branch_name: "main",
                 parent_artifact_ids: [],
                 created_at: 1700000000,
-                metadata: {
-                  retell_diff: {
+                content: JSON.stringify({
                     is_mastered: false,
                     learner_model: {
                       role: "learner",
@@ -180,8 +179,8 @@ describe("KnowledgeTimelinePanel", () => {
                     missing_count: 0,
                     matched_count: 0,
                     summary: "",
-                  },
-                },
+                }),
+                metadata: { is_mastered: false, error_count: 1 },
               },
             ],
           }),

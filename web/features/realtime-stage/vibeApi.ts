@@ -21,6 +21,7 @@ export interface VibeArtifact {
   kind: string;
   terms: string[];
   steps: Array<Record<string, unknown> | string>;
+  content?: string;
   branch_name: string;
   parent_artifact_ids: string[];
   metadata: Record<string, unknown>;

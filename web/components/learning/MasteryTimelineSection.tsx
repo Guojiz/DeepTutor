@@ -60,11 +60,25 @@ function matchesSubject(itemSubject: string | undefined, targetSubject: string |
 }
 
 function retellDiffFromArtifact(art: VibeArtifact): RetellDiffResult | null {
-  const raw = art.metadata?.retell_diff;
-  if (!raw || typeof raw !== "object") return null;
-  const diff = raw as Partial<RetellDiffResult>;
-  if (!diff.learner_model || !Array.isArray(diff.learner_model.nodes)) return null;
-  return diff as RetellDiffResult;
+  const candidates: unknown[] = [];
+  if (typeof art.content === "string" && art.content.trim().startsWith("{")) {
+    try {
+      candidates.push(JSON.parse(art.content));
+    } catch {
+      // fall back to metadata
+    }
+  }
+  if (art.metadata?.retell_diff) {
+    candidates.push(art.metadata.retell_diff);
+  }
+  for (const raw of candidates) {
+    if (!raw || typeof raw !== "object") continue;
+    const diff = raw as Partial<RetellDiffResult>;
+    if (diff.learner_model && Array.isArray(diff.learner_model.nodes)) {
+      return diff as RetellDiffResult;
+    }
+  }
+  return null;
 }
 
 export function MasteryTimelineSection({
@@ -246,7 +260,7 @@ export function MasteryTimelineSection({
       <div className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--muted)]/60 p-1">
         {(
           [
-            ["models", BookMarked, t("Models"), totalModelCount],
+            ["models", BookMarked, t("Model cards"), totalModelCount],
             ["gaps", TriangleAlert, t("Gaps & Retell"), totalGapCount],
             ["timeline", Layers, t("Footprints"), commits.length],
           ] as const
