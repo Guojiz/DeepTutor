@@ -6964,5 +6964,11 @@
   "HTTPS / Tailscale voice & WebCrypto ready": "HTTPS / Tailscale voice & WebCrypto ready",
   "Secure Context required for mobile voice & crypto.subtle": "Secure Context required for mobile voice & crypto.subtle",
   "Server fingerprint": "Server fingerprint",
-  "Plain HTTP LAN origin: voice & WebCrypto limited": "Plain HTTP LAN origin: voice & WebCrypto limited"
+  "Plain HTTP LAN origin: voice & WebCrypto limited": "Plain HTTP LAN origin: voice & WebCrypto limited",
+  "Learning timeline": "Tanulási idővonal",
+  "No learning timeline commits yet.": "Még nincsenek bejegyzések a tanulási idővonalon.",
+  "Failed to load learning timeline.": "Nem sikerült betölteni a tanulási idővonalat.",
+  "Diff": "Eltérés",
+  "Revert": "Visszaállítás",
+  "Retention": "Megőrzés"
 }

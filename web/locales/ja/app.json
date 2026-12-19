@@ -6964,5 +6964,11 @@
   "HTTPS / Tailscale voice & WebCrypto ready": "HTTPS / Tailscale voice & WebCrypto ready",
   "Secure Context required for mobile voice & crypto.subtle": "Secure Context required for mobile voice & crypto.subtle",
   "Server fingerprint": "Server fingerprint",
-  "Plain HTTP LAN origin: voice & WebCrypto limited": "Plain HTTP LAN origin: voice & WebCrypto limited"
+  "Plain HTTP LAN origin: voice & WebCrypto limited": "Plain HTTP LAN origin: voice & WebCrypto limited",
+  "Learning timeline": "学習タイムライン",
+  "No learning timeline commits yet.": "学習タイムラインの記録はまだありません。",
+  "Failed to load learning timeline.": "学習タイムラインの読み込みに失敗しました。",
+  "Diff": "差分",
+  "Revert": "元に戻す",
+  "Retention": "保持率"
 }

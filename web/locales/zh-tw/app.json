@@ -6964,5 +6964,11 @@
   "HTTPS / Tailscale voice & WebCrypto ready": "HTTPS / Tailscale 語音與 WebCrypto 已就緒",
   "Secure Context required for mobile voice & crypto.subtle": "行動端語音與 crypto.subtle 需要 HTTPS 安全上下文",
   "Server fingerprint": "伺服器指紋",
-  "Plain HTTP LAN origin: voice & WebCrypto limited": "目前為純 HTTP 區域網路位址：語音與 WebCrypto 受限"
+  "Plain HTTP LAN origin: voice & WebCrypto limited": "目前為純 HTTP 區域網路位址：語音與 WebCrypto 受限",
+  "Learning timeline": "學習時間線",
+  "No learning timeline commits yet.": "暫無學習時間線提交紀錄。",
+  "Failed to load learning timeline.": "載入學習時間線失敗。",
+  "Diff": "差異",
+  "Revert": "回復",
+  "Retention": "保持率"
 }

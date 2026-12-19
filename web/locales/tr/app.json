@@ -6964,5 +6964,11 @@
   "HTTPS / Tailscale voice & WebCrypto ready": "HTTPS / Tailscale voice & WebCrypto ready",
   "Secure Context required for mobile voice & crypto.subtle": "Secure Context required for mobile voice & crypto.subtle",
   "Server fingerprint": "Server fingerprint",
-  "Plain HTTP LAN origin: voice & WebCrypto limited": "Plain HTTP LAN origin: voice & WebCrypto limited"
+  "Plain HTTP LAN origin: voice & WebCrypto limited": "Plain HTTP LAN origin: voice & WebCrypto limited",
+  "Learning timeline": "Öğrenme zaman çizelgesi",
+  "No learning timeline commits yet.": "Henüz öğrenme zaman çizelgesi kaydı yok.",
+  "Failed to load learning timeline.": "Öğrenme zaman çizelgesi yüklenemedi.",
+  "Diff": "Fark",
+  "Revert": "Geri al",
+  "Retention": "Kalıcılık"
 }

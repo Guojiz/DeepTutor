@@ -7000,5 +7000,11 @@
   "HTTPS / Tailscale voice & WebCrypto ready": "HTTPS / Tailscale voice & WebCrypto ready",
   "Secure Context required for mobile voice & crypto.subtle": "Secure Context required for mobile voice & crypto.subtle",
   "Server fingerprint": "Server fingerprint",
-  "Plain HTTP LAN origin: voice & WebCrypto limited": "Plain HTTP LAN origin: voice & WebCrypto limited"
+  "Plain HTTP LAN origin: voice & WebCrypto limited": "Plain HTTP LAN origin: voice & WebCrypto limited",
+  "Learning timeline": "Хронологія навчання",
+  "No learning timeline commits yet.": "Записів у хронології навчання ще немає.",
+  "Failed to load learning timeline.": "Не вдалося завантажити хронологію навчання.",
+  "Diff": "Зміни",
+  "Revert": "Відкотити",
+  "Retention": "Утримання"
 }
