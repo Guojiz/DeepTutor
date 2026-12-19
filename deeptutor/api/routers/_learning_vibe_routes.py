@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from deeptutor.learning.artifacts.models import ArtifactLayer
 from deeptutor.learning.artifacts.store import ArtifactStore
 from deeptutor.learning.construct.service import KnowledgeConstructService
-from deeptutor.learning.timeline.engine import TimelineNotFoundError
+from deeptutor.learning.timeline.engine import CommitConflictError, TimelineNotFoundError
 
 
 class ForkBranchRequest(BaseModel):
@@ -40,15 +40,15 @@ class PromoteBranchRequest(BaseModel):
 class SaveArtifactRequest(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     layer: ArtifactLayer = "L1_model"
-    subject: str = "general"
-    kp_id: str = ""
-    kind: str = "steps_card"
-    terms: list[str] = Field(default_factory=list)
-    steps: list[dict[str, Any] | str] = Field(default_factory=list)
-    content: str = ""
+    subject: str = Field(default="general", max_length=120)
+    kp_id: str = Field(default="", max_length=160)
+    kind: str = Field(default="steps_card", max_length=80)
+    terms: list[str] = Field(default_factory=list, max_length=100)
+    steps: list[dict[str, Any] | str] = Field(default_factory=list, max_length=100)
+    content: str = Field(default="", max_length=200_000)
     source_commit_id: str | None = None
-    branch_name: str = "main"
-    parent_artifact_ids: list[str] = Field(default_factory=list)
+    branch_name: str = Field(default="main", max_length=120)
+    parent_artifact_ids: list[str] = Field(default_factory=list, max_length=50)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -73,13 +73,13 @@ class CombineArtifactsRequest(BaseModel):
 
 
 class RetellDiffRequest(BaseModel):
-    title: str = "Teach Others Retell Diff"
+    title: str = Field(default="Teach Others Retell Diff", max_length=200)
     reference_artifact_id: str | None = None
-    reference_steps: list[dict[str, Any] | str] | None = None
-    learner_steps: list[dict[str, Any] | str] = Field(default_factory=list)
-    subject: str = "general"
-    kp_id: str = ""
-    branch_name: str = "main"
+    reference_steps: list[dict[str, Any] | str] | None = Field(default=None, max_length=100)
+    learner_steps: list[dict[str, Any] | str] = Field(default_factory=list, max_length=100)
+    subject: str = Field(default="general", max_length=120)
+    kp_id: str = Field(default="", max_length=160)
+    branch_name: str = Field(default="main", max_length=120)
     save_as_l3: bool = True
 
 
@@ -119,6 +119,8 @@ async def fork_vibe_branch(body: ForkBranchRequest) -> dict[str, Any]:
         branch = await asyncio.to_thread(_run)
     except TimelineNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except CommitConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"branch": branch.model_dump()}

@@ -413,7 +413,7 @@ class QRPairingStore:
         conn = self._connect()
         try:
             with conn:
-                if user_id:
+                if user_id is not None:
                     cursor = conn.execute(
                         """UPDATE qr_paired_devices
                            SET revoked_at = ?, revoked_by = ?

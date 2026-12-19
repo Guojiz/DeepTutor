@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AudioLines, BookMarked, Check, Layers, Sparkles, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -87,7 +87,7 @@ export function MasteryTimelineSection({
   limit = 20,
 }: MasteryTimelineSectionProps) {
   const { t } = useTranslation();
-  const { openRealtimeStage } = useRealtimeStageLauncher();
+  const { isOpen: stageOpen, openRealtimeStage } = useRealtimeStageLauncher();
   const [activeTab, setActiveTab] = useState<LedgerTab>("models");
   const [commits, setCommits] = useState<TimelineCommitItem[]>([]);
   const [models, setModels] = useState<ConstructModelCard[]>([]);
@@ -98,8 +98,27 @@ export function MasteryTimelineSection({
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const prevStageOpenRef = useRef(stageOpen);
 
   const effectiveSubject = (subject || topicTitle || "").trim() || undefined;
+
+  // Auto-refresh Space 2 ledger whenever Space 1 live voice studio closes
+  useEffect(() => {
+    if (prevStageOpenRef.current && !stageOpen) {
+      setReloadNonce((n) => n + 1);
+    }
+    prevStageOpenRef.current = stageOpen;
+  }, [stageOpen]);
+
+  useEffect(() => {
+    setSelectedArtifactIds([]);
+  }, [effectiveSubject]);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = window.setTimeout(() => setNotice(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   useEffect(() => {
     let cancelled = false;
@@ -182,19 +201,26 @@ export function MasteryTimelineSection({
 
   const handleRevertCommit = useCallback(
     async (commitId: string): Promise<void> => {
-      const res = await apiFetch(apiUrl("/api/mastery-paths/construct/revert"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          commit_id: commitId,
-          reason: "Reverted from knowledge ledger",
-        }),
-      });
-      if (res.ok) {
+      try {
+        const res = await apiFetch(apiUrl("/api/mastery-paths/construct/revert"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            commit_id: commitId,
+            reason: "Reverted from knowledge ledger",
+          }),
+        });
+        if (!res.ok) {
+          setError(t("Failed to load learning timeline."));
+          return;
+        }
+        setError(null);
         setReloadNonce((n) => n + 1);
+      } catch {
+        setError(t("Failed to load learning timeline."));
       }
     },
-    [],
+    [t],
   );
 
   const handleCombineSelected = useCallback(async () => {
@@ -206,12 +232,15 @@ export function MasteryTimelineSection({
         effectiveSubject ? `${effectiveSubject} · 考前组合复习卡` : "考前组合复习卡",
       );
       setSelectedArtifactIds([]);
+      setError(null);
       setNotice("已生成组合复习卡");
       setReloadNonce((n) => n + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Failed to load learning timeline."));
     } finally {
       setCombining(false);
     }
-  }, [combining, effectiveSubject, selectedArtifactIds]);
+  }, [combining, effectiveSubject, selectedArtifactIds, t]);
 
   const totalModelCount = scopedModels.length + modelArtifacts.length;
   const totalGapCount = scopedGaps.length + retellArtifacts.length;

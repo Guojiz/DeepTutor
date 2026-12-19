@@ -1132,13 +1132,15 @@ export function useRealtimeStage(
       if (!cleaned) return;
       setActiveHint(null);
       if (!options?.keepAudio) {
+        stopMicCapture();
+        setMicActive(false);
         silentModeRef.current = true;
         setSilentModeState(true);
         stopAudioPlayback();
       }
       sendFrame({ type: "text.input", text: cleaned });
     },
-    [sendFrame, stopAudioPlayback],
+    [sendFrame, stopAudioPlayback, stopMicCapture],
   );
 
   const setSilentMode = useCallback(
@@ -1346,6 +1348,29 @@ export function useRealtimeStage(
     await startMicCapture({ silentIfUnsupported: false });
   }, [micActive, setSilentMode, startMicCapture, stopMicCapture]);
 
+  const resetSessionState = useCallback(() => {
+    setSessionState("IDLE");
+    setOwner("idle");
+    setTranscript([]);
+    setOverlay(null);
+    setSandboxHtml("");
+    setSandboxSceneId("");
+    setSandboxCommands([]);
+    setVisualizerPayload(null);
+    setActiveHint(null);
+    setActionLog([]);
+    setStageBuildingTopic(null);
+    setHandoffPrompt(null);
+    setStandbyActive(false);
+    setSolverThinking(false);
+    setLayerActivity(null);
+    setLastError(null);
+    setBoundSessionId(null);
+    setCameraActive(false);
+    setScreenShareActive(false);
+    setVideoStream(null);
+  }, []);
+
   useEffect(() => {
     if (!enabled) {
       closeTransport();
@@ -1353,6 +1378,7 @@ export function useRealtimeStage(
       silentModeRef.current = false;
       setSilentModeState(false);
       initialPromptSentRef.current = false;
+      resetSessionState();
       return undefined;
     }
     connect();
@@ -1363,8 +1389,9 @@ export function useRealtimeStage(
       silentModeRef.current = false;
       setSilentModeState(false);
       initialPromptSentRef.current = false;
+      resetSessionState();
     };
-  }, [enabled, connect, closeTransport, startMicCapture]);
+  }, [enabled, connect, closeTransport, startMicCapture, resetSessionState]);
 
   useEffect(() => {
     if (!enabled || !connected || initialPromptSentRef.current) return;

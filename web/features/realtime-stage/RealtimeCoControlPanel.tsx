@@ -166,6 +166,7 @@ export default function RealtimeCoControlPanel({
   ).trim();
   const isBusy = sessionState === "SPEAKING" || sessionState === "THINKING";
   const glowActive = isBusy || micActive || cameraActive || screenShareActive;
+  const isScreenShareCompanion = screenShareActive && !expandedDuringShare;
 
   // Screen-share defaults to non-blocking companion bar (State B) so the learner's exercise stays unobstructed.
   useEffect(() => {
@@ -183,7 +184,7 @@ export default function RealtimeCoControlPanel({
     } else {
       el.srcObject = null;
     }
-  }, [videoStream]);
+  }, [videoStream, isScreenShareCompanion, cameraActive]);
 
   useEffect(() => {
     if (!stageNotice) return undefined;
@@ -210,7 +211,9 @@ export default function RealtimeCoControlPanel({
   }, [retellPhase, retellStartTranscriptCount, transcript]);
 
   // Layered Escape handling: close popovers/sub-modes before exiting the voice stage.
+  // Never intercept Escape in State B screen-share companion mode so underlying page dialogs work normally.
   useEffect(() => {
+    if (isScreenShareCompanion) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.preventDefault();
@@ -234,7 +237,7 @@ export default function RealtimeCoControlPanel({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [branchPopoverOpen, keyboardOpen, onClose, plusMenuOpen, retellPhase]);
+  }, [branchPopoverOpen, isScreenShareCompanion, keyboardOpen, onClose, plusMenuOpen, retellPhase]);
 
   const handleSubmitText = (e: FormEvent) => {
     e.preventDefault();
@@ -426,7 +429,6 @@ export default function RealtimeCoControlPanel({
     stageNotice,
   ]);
 
-  const isScreenShareCompanion = screenShareActive && !expandedDuringShare;
   const isCanvasMode =
     retellPhase === "compare" ||
     (retellPhase === "idle" && Boolean(sandboxHtml || stageBuildingTopic));
@@ -522,14 +524,6 @@ export default function RealtimeCoControlPanel({
           >
             <Maximize2 size={15} />
           </button>
-
-          <button
-            type="button"
-            onClick={() => void toggleScreenShare()}
-            data-testid="stop-video-share-button"
-            aria-label="停止共享屏幕"
-            className="hidden"
-          />
 
           <button
             type="button"
@@ -642,7 +636,10 @@ export default function RealtimeCoControlPanel({
               <Tooltip label="针对某个卡点开侧枝深挖" side="bottom">
                 <button
                   type="button"
-                  onClick={() => setBranchPopoverOpen((v) => !v)}
+                  onClick={() => {
+                    setPlusMenuOpen(false);
+                    setBranchPopoverOpen((v) => !v);
+                  }}
                   data-testid="open-branch-popover"
                   aria-expanded={branchPopoverOpen}
                   className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium backdrop-blur-sm transition-colors ${
@@ -1139,7 +1136,10 @@ export default function RealtimeCoControlPanel({
             <Tooltip label="共享屏幕 · 摄像头 · 上传资料" side="top">
               <button
                 type="button"
-                onClick={() => setPlusMenuOpen((v) => !v)}
+                onClick={() => {
+                  setBranchPopoverOpen(false);
+                  setPlusMenuOpen((v) => !v);
+                }}
                 aria-label="共享与资料菜单"
                 data-testid="realtime-plus-button"
                 className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors ${

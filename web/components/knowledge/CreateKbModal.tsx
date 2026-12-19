@@ -147,6 +147,7 @@ export default function CreateKbModal({
   const [name, setName] = useState("");
   const [provider, setProvider] = useState("llamaindex");
   const [showAdvancedEngine, setShowAdvancedEngine] = useState(false);
+  const userPickedProviderRef = useRef(false);
   const [files, setFiles] = useState<File[]>([]);
   const [pageIndexMode, setPageIndexMode] = useState<"" | "flash" | "standard">(
     "",
@@ -271,6 +272,7 @@ export default function CreateKbModal({
     const justOpened = isOpen && !wasOpenRef.current;
     wasOpenRef.current = isOpen;
     if (!justOpened) return;
+    userPickedProviderRef.current = false;
     setMode(initialMode);
     setName("");
     setFiles([]);
@@ -304,6 +306,18 @@ export default function CreateKbModal({
     setLightRagConfigLoaded(false);
     setLightRagConfigError(false);
   }, [isOpen, providers, firstLinkable, initialMode, initialSource]);
+
+  // If providers load asynchronously after opening, adopt SAG2 Zero-UI default unless user already chose an engine.
+  useEffect(() => {
+    if (!isOpen || mode !== "new" || userPickedProviderRef.current) return;
+    if (initialSource && initialSource !== "sag2") return;
+    const available = createProviders(providers);
+    const hasSag2 = available.some((item) => item.id === "sag2" && item.configured !== false);
+    if (hasSag2 && provider !== "sag2") {
+      setProvider("sag2");
+      setShowAdvancedEngine(false);
+    }
+  }, [initialSource, isOpen, mode, provider, providers]);
 
   useEffect(() => {
     if (!isOpen || mode !== "new") return;
@@ -687,7 +701,10 @@ export default function CreateKbModal({
           <NewModeFields
             providers={createProviders(providers)}
             provider={provider}
-            setProvider={setProvider}
+            setProvider={(nextId) => {
+              userPickedProviderRef.current = true;
+              setProvider(nextId);
+            }}
             showAdvancedEngine={showAdvancedEngine}
             setShowAdvancedEngine={setShowAdvancedEngine}
             submitting={submitting}

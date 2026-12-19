@@ -1333,7 +1333,15 @@ async def revoke_qr_paired_device(
     from deeptutor.multi_user.qr_pairing import get_qr_pairing_store
 
     actor = (payload.username if payload else "") or "admin"
-    scoped_user_id = None if (payload is None or payload.role == "admin") else payload.user_id
+    if payload is None or payload.role == "admin":
+        scoped_user_id: str | None = None
+    else:
+        scoped_user_id = (payload.user_id or "").strip()
+        if not scoped_user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Authenticated user identity is required to revoke a device.",
+            )
     revoked = get_qr_pairing_store().revoke_device(
         device_id,
         revoked_by=actor,

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { MoreHorizontal, RotateCcw, FileDiff } from "lucide-react";
 
 export interface TimelineCommitItem {
@@ -82,6 +82,30 @@ export function KnowledgeTimelinePanel({
   const [selectedCommitId, setSelectedCommitId] = useState<string | null>(null);
   const [hunks, setHunks] = useState<TimelineDiffHunk[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const containerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!openMenuId) return undefined;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && containerRef.current?.contains(target)) {
+        const el = target instanceof Element ? target : target.parentElement;
+        if (el?.closest('[data-testid="timeline-more-menu"], [data-testid^="timeline-more-"]')) {
+          return;
+        }
+      }
+      setOpenMenuId(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenMenuId(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openMenuId]);
 
   const handleInspect = async (commitId: string) => {
     setOpenMenuId(null);
@@ -117,6 +141,7 @@ export function KnowledgeTimelinePanel({
 
   return (
     <section
+      ref={containerRef}
       data-testid="human-learning-timeline"
       className="space-y-3"
     >
