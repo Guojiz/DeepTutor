@@ -6953,5 +6953,16 @@
   "Mobile pairing QR code": "行動端配對 QR 碼",
   "Valid for 60 seconds and burned on first scan.": "60 秒內有效，首次掃碼核銷即焚。",
   "Paired mobile devices": "已配對行動裝置",
-  "No paired mobile devices yet.": "尚無已配對行動裝置。"
+  "No paired mobile devices yet.": "尚無已配對行動裝置。",
+  "HTTPS Secure Context active: WebCrypto device binding and microphone voice access are available.": "HTTPS 安全上下文已就緒：可使用 WebCrypto 裝置綁定與麥克風語音存取。",
+  "Mobile browsers disable crypto.subtle and microphone getUserMedia on plain HTTP. For live voice and hardware-bound pairing, open via Tailscale HTTPS (*.ts.net) or a TLS tunnel.": "手機瀏覽器在純 HTTP 下會停用 crypto.subtle 與麥克風 getUserMedia。如需即時語音與硬體綁定配對，請改用 Tailscale HTTPS (*.ts.net) 或 TLS 隧道存取。",
+  "Pair over HTTP LAN (no voice mic)": "透過 HTTP 區域網路配對（無語音麥克風）",
+  "Pairing code is required.": "請輸入配對碼。",
+  "Failed to copy pairing link.": "複製配對連結失敗。",
+  "Detected endpoints": "自動偵測可用位址",
+  "Excluded VPN TUN Fake-IP address ({{ips}}) from mobile recommendations.": "已從行動端推薦位址中排除 VPN TUN 劫持位址 ({{ips}})。",
+  "HTTPS / Tailscale voice & WebCrypto ready": "HTTPS / Tailscale 語音與 WebCrypto 已就緒",
+  "Secure Context required for mobile voice & crypto.subtle": "行動端語音與 crypto.subtle 需要 HTTPS 安全上下文",
+  "Server fingerprint": "伺服器指紋",
+  "Plain HTTP LAN origin: voice & WebCrypto limited": "目前為純 HTTP 區域網路位址：語音與 WebCrypto 受限"
 }

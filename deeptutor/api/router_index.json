@@ -1,5 +1,5 @@
 {
-  "fingerprint": "d097ce0459c37c1e755562abbafb8e44b501b8ad13c4f69a5f4b76776d04b68c",
+  "fingerprint": "7ef9dbcd2b46eb8dfcee91f0024423ca5f3c60575d37a717ea4d6f418966e25d",
   "routers": {
     "deeptutor.api.routers.auth:router": [
       {
@@ -56,6 +56,14 @@
         "kind": "http",
         "methods": [
           "POST"
+        ]
+      },
+      {
+        "path": "/qr-pairing/endpoints",
+        "name": "discover_qr_pairing_endpoints",
+        "kind": "http",
+        "methods": [
+          "GET"
         ]
       },
       {

@@ -1,7 +1,15 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { Loader2, QrCode, RefreshCw, ShieldOff } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  ClipboardCopy,
+  Loader2,
+  QrCode,
+  RefreshCw,
+  ShieldCheck,
+  ShieldOff,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -11,6 +19,13 @@ import {
 } from "@/components/settings/shared";
 import { Toggle } from "@/components/settings/Toggle";
 import { apiFetch, apiUrl } from "@/lib/api";
+import { copyText } from "@/lib/clipboard";
+import {
+  evaluateEndpointSecureContext,
+  fetchQrPairingEndpoints,
+  type QrPairingDiscovery,
+  type SecureContextStatus,
+} from "@/lib/session-handoff-api";
 
 export interface PairedMobileDevice {
   device_id: string;
@@ -33,20 +48,57 @@ export interface MobileQrPairingSectionProps {
   defaultEndpoint?: string;
 }
 
+function isLoopbackEndpoint(raw: string): boolean {
+  try {
+    const host = new URL(raw).hostname.toLowerCase();
+    return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
 export function MobileQrPairingSection({
   defaultEndpoint = "",
 }: MobileQrPairingSectionProps) {
   const { t } = useTranslation();
-  const [endpoint, setEndpoint] = useState(defaultEndpoint);
+  const initialEndpoint =
+    defaultEndpoint && !isLoopbackEndpoint(defaultEndpoint) ? defaultEndpoint : "";
+  const [endpoint, setEndpoint] = useState(initialEndpoint);
+  const [discovery, setDiscovery] = useState<QrPairingDiscovery | null>(null);
   const [allowPrivateOverlay, setAllowPrivateOverlay] = useState(true);
   const [deviceLabel, setDeviceLabel] = useState("Mobile Companion");
   const [qrPayload, setQrPayload] = useState<QrPairingPayload | null>(null);
+  const [pairingUrl, setPairingUrl] = useState("");
   const [qrSvg, setQrSvg] = useState("");
+  const [serverSecureContext, setServerSecureContext] =
+    useState<SecureContextStatus | null>(null);
+  const [copiedUrl, setCopiedUrl] = useState(false);
   const [devices, setDevices] = useState<PairedMobileDevice[]>([]);
   const [busy, setBusy] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadDiscovery() {
+      const data = await fetchQrPairingEndpoints();
+      if (cancelled || !data) return;
+      setDiscovery(data);
+      if (data.recommended_endpoint) {
+        setEndpoint((current) => {
+          const trimmed = current.trim();
+          return !trimmed || isLoopbackEndpoint(trimmed)
+            ? data.recommended_endpoint
+            : current;
+        });
+      }
+    }
+    void loadDiscovery();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,6 +120,18 @@ export function MobileQrPairingSection({
     };
   }, [reloadNonce]);
 
+  const effectiveSecureContext = useMemo(() => {
+    const trimmed = endpoint.trim();
+    if (
+      serverSecureContext &&
+      qrPayload &&
+      trimmed === qrPayload.endpoint
+    ) {
+      return serverSecureContext;
+    }
+    return evaluateEndpointSecureContext(trimmed);
+  }, [endpoint, qrPayload, serverSecureContext]);
+
   const handleGenerate = useCallback(async () => {
     const target = endpoint.trim();
     if (!target) {
@@ -76,6 +140,7 @@ export function MobileQrPairingSection({
     }
     setBusy(true);
     setError(null);
+    setCopiedUrl(false);
     try {
       const res = await apiFetch(apiUrl("/api/auth/qr-pairing"), {
         method: "POST",
@@ -87,16 +152,23 @@ export function MobileQrPairingSection({
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
+        pairing_url?: string;
         qr_payload?: QrPairingPayload;
         qr_svg?: string;
+        secure_context?: SecureContextStatus;
         detail?: string;
       };
       if (!res.ok || !data.qr_payload) {
         setError(data.detail || t("Failed to generate mobile pairing code."));
         return;
       }
+      const resolvedUrl =
+        data.pairing_url ||
+        `${data.qr_payload.endpoint.replace(/\/+$/, "")}/pair?code=${encodeURIComponent(data.qr_payload.pair_code)}`;
       setQrPayload(data.qr_payload);
+      setPairingUrl(resolvedUrl);
       setQrSvg(typeof data.qr_svg === "string" ? data.qr_svg : "");
+      setServerSecureContext(data.secure_context ?? null);
       setReloadNonce((n) => n + 1);
     } catch {
       setError(t("Failed to generate mobile pairing code."));
@@ -104,6 +176,16 @@ export function MobileQrPairingSection({
       setBusy(false);
     }
   }, [allowPrivateOverlay, deviceLabel, endpoint, t]);
+
+  const handleCopyPairingUrl = useCallback(async () => {
+    if (!pairingUrl) return;
+    try {
+      await copyText(pairingUrl);
+      setCopiedUrl(true);
+    } catch {
+      setError(t("Failed to copy pairing link."));
+    }
+  }, [pairingUrl, t]);
 
   const handleRevoke = useCallback(
     async (deviceId: string) => {
@@ -171,6 +253,73 @@ export function MobileQrPairingSection({
           </div>
         </div>
 
+        {discovery && discovery.candidates.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
+            <span className="font-medium text-[var(--muted-foreground)]">
+              {t("Detected endpoints")}:
+            </span>
+            {discovery.candidates.map((candidate) => {
+              const active = endpoint.trim() === candidate.origin;
+              return (
+                <button
+                  key={candidate.origin}
+                  type="button"
+                  onClick={() => setEndpoint(candidate.origin)}
+                  className={`rounded-md border px-2 py-1 font-mono transition-colors ${
+                    active
+                      ? "border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--foreground)]"
+                      : "border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--ring)]"
+                  }`}
+                >
+                  {candidate.label}: {candidate.origin}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {discovery?.tun_hijack_detected && discovery.rejected_tun_ips.length > 0 && (
+          <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-800 dark:text-amber-200">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span>
+              {t("Excluded VPN TUN Fake-IP address ({{ips}}) from mobile recommendations.", {
+                ips: discovery.rejected_tun_ips.join(", "),
+              })}
+            </span>
+          </div>
+        )}
+
+        {endpoint.trim() && (
+          <div
+            className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-[12px] ${
+              effectiveSecureContext.is_secure_context &&
+              effectiveSecureContext.transport === "https"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+                : "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200"
+            }`}
+          >
+            {effectiveSecureContext.is_secure_context &&
+            effectiveSecureContext.transport === "https" ? (
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            ) : (
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            )}
+            <div className="space-y-0.5">
+              <p className="font-medium">
+                {effectiveSecureContext.is_secure_context &&
+                effectiveSecureContext.transport === "https"
+                  ? t("HTTPS / Tailscale voice & WebCrypto ready")
+                  : t("Secure Context required for mobile voice & crypto.subtle")}
+              </p>
+              {effectiveSecureContext.warning ? (
+                <p className="text-[11.5px] opacity-90">
+                  {effectiveSecureContext.warning}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        )}
+
         <SettingRow
           title={t("Allow Tailscale and private LAN overlay")}
           description={t(
@@ -208,7 +357,7 @@ export function MobileQrPairingSection({
           </p>
         )}
 
-        {qrPayload && (
+        {qrPayload && pairingUrl && (
           <div className="flex flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:flex-row sm:items-center">
             {qrSvg ? (
               <div
@@ -218,12 +367,30 @@ export function MobileQrPairingSection({
                 aria-label={t("Mobile pairing QR code")}
               />
             ) : null}
-            <div className="min-w-0 space-y-1.5 text-[12px] text-[var(--muted-foreground)]">
+            <div className="min-w-0 flex-1 space-y-2 text-[12px] text-[var(--muted-foreground)]">
               <p className="font-medium text-[var(--foreground)]">
                 {t("Valid for 60 seconds and burned on first scan.")}
               </p>
-              <p className="break-all font-mono text-[11px]">
-                {JSON.stringify(qrPayload)}
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={pairingUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="break-all font-mono text-[11.5px] text-[var(--primary)] underline"
+                >
+                  {pairingUrl}
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyPairingUrl()}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border)] px-2 py-1 text-[11px] font-medium text-[var(--foreground)] hover:bg-[var(--background)]"
+                >
+                  <ClipboardCopy className="h-3 w-3" aria-hidden />
+                  {copiedUrl ? t("Copied") : t("Copy link")}
+                </button>
+              </div>
+              <p className="font-mono text-[10.5px]">
+                {t("Server fingerprint")}: {qrPayload.server_fp.slice(0, 16)}…
               </p>
             </div>
           </div>

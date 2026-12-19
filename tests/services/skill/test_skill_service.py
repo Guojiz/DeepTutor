@@ -1,4 +1,4 @@
-"""SkillService v2: builtin/user layers, manifest, requires gating, read_skill, always."""
+"""SkillService: builtin/user layers, manifest, requires gating, read_skill, always."""
 
 from __future__ import annotations
 

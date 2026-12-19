@@ -6953,5 +6953,16 @@
   "Mobile pairing QR code": "Mobile pairing QR code",
   "Valid for 60 seconds and burned on first scan.": "Valid for 60 seconds and burned on first scan.",
   "Paired mobile devices": "Paired mobile devices",
-  "No paired mobile devices yet.": "No paired mobile devices yet."
+  "No paired mobile devices yet.": "No paired mobile devices yet.",
+  "HTTPS Secure Context active: WebCrypto device binding and microphone voice access are available.": "HTTPS Secure Context active: WebCrypto device binding and microphone voice access are available.",
+  "Mobile browsers disable crypto.subtle and microphone getUserMedia on plain HTTP. For live voice and hardware-bound pairing, open via Tailscale HTTPS (*.ts.net) or a TLS tunnel.": "Mobile browsers disable crypto.subtle and microphone getUserMedia on plain HTTP. For live voice and hardware-bound pairing, open via Tailscale HTTPS (*.ts.net) or a TLS tunnel.",
+  "Pair over HTTP LAN (no voice mic)": "Pair over HTTP LAN (no voice mic)",
+  "Pairing code is required.": "Pairing code is required.",
+  "Failed to copy pairing link.": "Failed to copy pairing link.",
+  "Detected endpoints": "Detected endpoints",
+  "Excluded VPN TUN Fake-IP address ({{ips}}) from mobile recommendations.": "Excluded VPN TUN Fake-IP address ({{ips}}) from mobile recommendations.",
+  "HTTPS / Tailscale voice & WebCrypto ready": "HTTPS / Tailscale voice & WebCrypto ready",
+  "Secure Context required for mobile voice & crypto.subtle": "Secure Context required for mobile voice & crypto.subtle",
+  "Server fingerprint": "Server fingerprint",
+  "Plain HTTP LAN origin: voice & WebCrypto limited": "Plain HTTP LAN origin: voice & WebCrypto limited"
 }

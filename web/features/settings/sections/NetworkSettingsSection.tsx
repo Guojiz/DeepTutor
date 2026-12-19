@@ -441,9 +441,7 @@ export default function NetworkSettingsPage() {
           </SettingSection>
 
           <MobileQrPairingSection
-            defaultEndpoint={
-              draft.public_api_base || payload.effective.browser_api_base || ""
-            }
+            defaultEndpoint={draft.public_api_base || ""}
           />
 
           {payload.auth.enabled && !payload.auth.cookie_secure && (
