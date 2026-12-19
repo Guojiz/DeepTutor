@@ -1,5 +1,5 @@
 {
-  "fingerprint": "e770646a16bc6adfc5e66c843052c8414317ef4be18743575ce35329d5adcede",
+  "fingerprint": "6215948c0a24a71387d15690b83cc65ac8b0b31b7911b231fb0bcb731bd98840",
   "routers": {
     "deeptutor.api.routers.auth:router": [
       {
@@ -6308,18 +6308,6 @@
         "methods": [
           "POST"
         ]
-      },
-      {
-        "path": "/api/v1/voice/realtime/worker",
-        "name": "realtime_gpu_worker_ws",
-        "kind": "websocket",
-        "methods": []
-      },
-      {
-        "path": "/api/voice/realtime/worker",
-        "name": "realtime_gpu_worker_ws",
-        "kind": "websocket",
-        "methods": []
       },
       {
         "path": "/api/v1/voice/realtime",

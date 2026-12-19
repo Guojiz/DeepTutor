@@ -774,9 +774,7 @@
   "version": "1.7.7",
   "ws": [
     "/api/v1/voice/realtime",
-    "/api/v1/voice/realtime/worker",
     "/api/voice/realtime",
-    "/api/voice/realtime/worker",
     "/ws",
     "/ws/books",
     "/ws/knowledge-bases/{kb_name}/progress",
