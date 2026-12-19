@@ -20,6 +20,7 @@ export interface RealtimeStageOptions {
   sessionId?: string | null;
   workspaceId?: string;
   knowledgeBases?: string[];
+  initialPrompt?: string;
   initialAttachments?: RealtimeSeedAttachment[];
   onInitialAttachmentsConsumed?: () => void;
   onSessionBound?: (sessionId: string) => void;
@@ -556,6 +557,9 @@ export function useRealtimeStage(
   const [activeHint, setActiveHint] = useState<string | null>(null);
   const [actionLog, setActionLog] = useState<ActionTimelineEntry[]>([]);
   const [micActive, setMicActive] = useState(false);
+  const [silentMode, setSilentModeState] = useState(false);
+  const silentModeRef = useRef(false);
+  const initialPromptSentRef = useRef(false);
   const [cameraActive, setCameraActive] = useState(false);
   const [screenShareActive, setScreenShareActive] = useState(false);
   const [videoStream, setVideoStream] = useState<MediaStream | null>(null);
@@ -624,6 +628,7 @@ export function useRealtimeStage(
 
   const playPcm24k = useCallback((buffer: ArrayBuffer) => {
     if (typeof window === "undefined") return;
+    if (silentModeRef.current) return;
     const Ctor =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -1120,13 +1125,29 @@ export function useRealtimeStage(
   }, [closeTransport]);
 
   const sendText = useCallback(
-    (text: string) => {
+    (text: string, options?: { keepAudio?: boolean }) => {
       const cleaned = text.trim();
       if (!cleaned) return;
       setActiveHint(null);
+      if (!options?.keepAudio) {
+        silentModeRef.current = true;
+        setSilentModeState(true);
+        stopAudioPlayback();
+      }
       sendFrame({ type: "text.input", text: cleaned });
     },
-    [sendFrame],
+    [sendFrame, stopAudioPlayback],
+  );
+
+  const setSilentMode = useCallback(
+    (next: boolean) => {
+      silentModeRef.current = next;
+      setSilentModeState(next);
+      if (next) {
+        stopAudioPlayback();
+      }
+    },
+    [stopAudioPlayback],
   );
 
   const sendUiEvent = useCallback(
@@ -1315,15 +1336,21 @@ export function useRealtimeStage(
     if (micActive || micStreamRef.current) {
       stopMicCapture();
       setMicActive(false);
+      // Muting mic engages silent text-mode so AI replies never play out loud unexpectedly.
+      setSilentMode(true);
       return;
     }
+    setSilentMode(false);
     await startMicCapture({ silentIfUnsupported: false });
-  }, [micActive, startMicCapture, stopMicCapture]);
+  }, [micActive, setSilentMode, startMicCapture, stopMicCapture]);
 
   useEffect(() => {
     if (!enabled) {
       closeTransport();
       setMicActive(false);
+      silentModeRef.current = false;
+      setSilentModeState(false);
+      initialPromptSentRef.current = false;
       return undefined;
     }
     connect();
@@ -1331,8 +1358,19 @@ export function useRealtimeStage(
     return () => {
       closeTransport();
       setMicActive(false);
+      silentModeRef.current = false;
+      setSilentModeState(false);
+      initialPromptSentRef.current = false;
     };
   }, [enabled, connect, closeTransport, startMicCapture]);
+
+  useEffect(() => {
+    if (!enabled || !connected || initialPromptSentRef.current) return;
+    const prompt = (opts.initialPrompt || "").trim();
+    if (!prompt) return;
+    initialPromptSentRef.current = true;
+    sendText(prompt, { keepAudio: true });
+  }, [connected, enabled, opts.initialPrompt, sendText]);
 
   const startVideoStream = useCallback(
     async (kind: "camera" | "screen") => {
@@ -1760,9 +1798,15 @@ export function useRealtimeStage(
     if (!enabled) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code !== "Space") return;
+      if (sessionState !== "SPEAKING" && sessionState !== "THINKING") return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || target?.isContentEditable) {
+      if (
+        tag === "input" ||
+        tag === "textarea" ||
+        tag === "button" ||
+        target?.isContentEditable
+      ) {
         return;
       }
       e.preventDefault();
@@ -1770,7 +1814,7 @@ export function useRealtimeStage(
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [enabled, triggerBargeIn]);
+  }, [enabled, sessionState, triggerBargeIn]);
 
   return {
     connected,
@@ -1787,6 +1831,8 @@ export function useRealtimeStage(
     activeHint,
     actionLog,
     micActive,
+    silentMode,
+    setSilentMode,
     cameraActive,
     screenShareActive,
     videoStream,
