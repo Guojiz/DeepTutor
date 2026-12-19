@@ -330,3 +330,102 @@ def test_qr_pairing_auth_enabled_jwt_verification_and_revocation(
         headers={"Authorization": f"Bearer {mobile_token}"},
     )
     assert rejected.status_code == 401
+
+
+def test_qr_pairing_non_admin_student_access_and_tenant_isolation(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from deeptutor.api.routers import auth as auth_router_mod
+    from deeptutor.multi_user import qr_pairing as qp
+    from deeptutor.services import auth as auth_service
+
+    store = QRPairingStore(db_path=tmp_path / "student_qr.sqlite3")
+    monkeypatch.setattr(qp, "get_qr_pairing_store", lambda: store)
+    monkeypatch.setattr(qp, "load_or_create_auth_secret", lambda: "unit-test-auth-secret")
+    monkeypatch.setattr(
+        qp,
+        "discover_mobile_endpoints",
+        lambda **_: {
+            "recommended_endpoint": "https://study-mac.tail1234.ts.net",
+            "frontend_port": 18820,
+            "candidates": [],
+            "tailscale": {"running": True, "dns_name": "study-mac.tail1234.ts.net", "ipv4": "100.88.10.2"},
+            "wifi_en0_ip": "172.16.235.167",
+            "tun_hijack_detected": True,
+            "rejected_tun_ips": ["198.18.0.1"],
+            "secure_context": evaluate_secure_context("https://study-mac.tail1234.ts.net"),
+        },
+    )
+    monkeypatch.setattr(auth_service, "AUTH_ENABLED", True)
+    monkeypatch.setattr(auth_service, "POCKETBASE_ENABLED", False)
+    monkeypatch.setattr(auth_service, "AUTH_SECRET", "unit-test-auth-secret")
+    monkeypatch.setattr(auth_service, "TOKEN_EXPIRE_HOURS", 24)
+    monkeypatch.setattr(auth_router_mod, "AUTH_ENABLED", True)
+    monkeypatch.setattr(auth_router_mod, "POCKETBASE_ENABLED", False)
+
+    student1_token = auth_service.create_token("student1", "user", "u-student-1")
+    student2_token = auth_service.create_token("student2", "user", "u-student-2")
+
+    app = FastAPI()
+    app.include_router(auth_router, prefix="/api/auth")
+    client = TestClient(app)
+
+    # Non-admin student can discover endpoints and generate a 60s QR code without 403
+    ep_res = client.get(
+        "/api/auth/qr-pairing/endpoints",
+        headers={"Authorization": f"Bearer {student1_token}"},
+    )
+    assert ep_res.status_code == 200
+    assert ep_res.json()["recommended_endpoint"] == "https://study-mac.tail1234.ts.net"
+
+    created = client.post(
+        "/api/auth/qr-pairing",
+        headers={"Authorization": f"Bearer {student1_token}"},
+        json={
+            "endpoint": "https://study-mac.tail1234.ts.net",
+            "allow_private_overlay": True,
+            "device_label": "Student iPad",
+        },
+    )
+    assert created.status_code == 200
+    pair_code = created.json()["qr_payload"]["pair_code"]
+
+    redeemed = client.post(
+        "/api/auth/qr-pairing/redeem",
+        json={
+            "pair_code": pair_code,
+            "device_pubkey": "student-ipad-ed25519-pubkey-0123456789abcdef",
+            "device_name": "Student iPad",
+        },
+    )
+    assert redeemed.status_code == 200
+    device_id = redeemed.json()["device"]["device_id"]
+
+    # Student 1 sees their own device; Student 2 cannot list or revoke Student 1's device
+    s1_devices = client.get(
+        "/api/auth/qr-pairing/devices",
+        headers={"Authorization": f"Bearer {student1_token}"},
+    )
+    assert s1_devices.status_code == 200
+    assert [d["device_id"] for d in s1_devices.json()["devices"]] == [device_id]
+
+    s2_devices = client.get(
+        "/api/auth/qr-pairing/devices",
+        headers={"Authorization": f"Bearer {student2_token}"},
+    )
+    assert s2_devices.status_code == 200
+    assert s2_devices.json()["devices"] == []
+
+    s2_revoke = client.post(
+        f"/api/auth/qr-pairing/devices/{device_id}/revoke",
+        headers={"Authorization": f"Bearer {student2_token}"},
+    )
+    assert s2_revoke.status_code == 404
+
+    # Student 1 can revoke their own device
+    s1_revoke = client.post(
+        f"/api/auth/qr-pairing/devices/{device_id}/revoke",
+        headers={"Authorization": f"Bearer {student1_token}"},
+    )
+    assert s1_revoke.status_code == 200
+    assert s1_revoke.json()["revoked"] is True

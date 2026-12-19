@@ -2,18 +2,25 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { MobileQrPairingSection } from "../features/settings/components/MobileQrPairingSection";
+import { ConnectDeviceModal } from "@/components/connect/ConnectDeviceModal";
+
+const stableT = (key: string, opts?: Record<string, unknown>) =>
+  opts && "seconds" in opts ? `${key} (${opts.seconds}s)` : key;
 
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: stableT }),
+}));
+
+vi.mock("@/lib/auth", () => ({
+  fetchAuthStatus: vi.fn(async () => ({ enabled: true, authenticated: true })),
 }));
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("MobileQrPairingSection", () => {
-  it("discovers en0 LAN endpoint while excluding TUN, renders scannable URL QR without raw JSON, and revokes devices", async () => {
+describe("ConnectDeviceModal", () => {
+  it("auto-generates a 60s QR without admin network calls, hides troubleshooting by default, and revokes devices", async () => {
     let devices = [
       {
         device_id: "dev_1",
@@ -84,7 +91,7 @@ describe("MobileQrPairingSection", () => {
               endpoint: "http://172.16.235.167:3782",
               pair_code: "nonce-1234567890abcdef",
               server_fp: "b".repeat(64),
-              expires_at: 1700000060,
+              expires_at: Math.floor(Date.now() / 1000) + 60,
             },
             qr_svg: "<svg data-testid='qr'><path d='M0 0h1v1z'/></svg>",
             secure_context: {
@@ -104,34 +111,28 @@ describe("MobileQrPairingSection", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    // Loopback defaultEndpoint must be ignored in favor of discovered en0 LAN IP.
-    render(<MobileQrPairingSection defaultEndpoint="http://localhost:8001" />);
+    render(<ConnectDeviceModal isOpen onClose={vi.fn()} defaultEndpoint="http://localhost:8001" />);
 
-    await waitFor(() => {
-      expect(screen.getByText("iPad Pro")).toBeInTheDocument();
-      expect(screen.getByDisplayValue("http://172.16.235.167:3782")).toBeInTheDocument();
-    });
-
-    expect(
-      screen.getByText(/Excluded VPN TUN Fake-IP address/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Secure Context required for mobile voice & crypto.subtle"),
-    ).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText("Generate 60s QR code"));
     await waitFor(() => {
       expect(screen.getByRole("img", { name: "Mobile pairing QR code" })).toBeInTheDocument();
-      expect(
-        screen.getByRole("link", {
-          name: "http://172.16.235.167:3782/pair?code=nonce-1234567890abcdef",
-        }),
-      ).toBeInTheDocument();
+      expect(screen.getByText("iPad Pro")).toBeInTheDocument();
     });
 
-    // Ensure raw JSON payload dump was removed
-    expect(screen.queryByText(/"pair_code":/)).not.toBeInTheDocument();
+    // Never calls admin-gated /api/settings/network
+    const calledNetworkSettings = fetchMock.mock.calls.some(([url]) =>
+      String(url).includes("/api/settings/network"),
+    );
+    expect(calledNetworkSettings).toBe(false);
 
+    // Fake-IP & gateway tuning remain folded under Advanced by default
+    expect(screen.queryByTestId("connect-advanced-panel")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("toggle-connect-advanced"));
+    expect(screen.getByTestId("connect-advanced-panel")).toBeInTheDocument();
+    expect(screen.getByText(/Excluded VPN TUN Fake-IP address/)).toBeInTheDocument();
+    expect(screen.getByText("Public device sign-in link")).toBeInTheDocument();
+
+    // Revoke paired device in 1 click
     fireEvent.click(screen.getByText("Revoke"));
     await waitFor(() => {
       expect(screen.getByText("No paired mobile devices yet.")).toBeInTheDocument();

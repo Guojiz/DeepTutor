@@ -11,6 +11,7 @@ import { reconcileUnread } from "@/lib/session-unread";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { AdminLink } from "@/components/auth/AdminLink";
 import { ProfileLink } from "@/components/auth/ProfileLink";
+import { ConnectDeviceButton } from "@/components/connect/ConnectDeviceButton";
 import { useChatStateAdapter } from "@/features/chat/ChatStateAdapter";
 import {
   deleteSession,
@@ -251,6 +252,7 @@ export default function WorkspaceSidebar() {
       onOrganizeSession={handleOrganizeSession}
       footerSlot={(collapsed) => (
         <>
+          <ConnectDeviceButton collapsed={collapsed} />
           <ProfileLink collapsed={collapsed} />
           <AdminLink collapsed={collapsed} />
           <LogoutButton collapsed={collapsed} />
