@@ -224,7 +224,7 @@ class RealtimeWebSocketAndCatalogTests(unittest.TestCase):
                         break
                 self.assertTrue(any(f.get("type") == "barge_in.ack" for f in ack_frames))
 
-    def test_free_board_mounted_on_connect(self) -> None:
+    def test_starts_without_blank_board_and_mounts_free_board_on_demand(self) -> None:
         from fastapi import FastAPI
 
         from deeptutor.api.routers.voice_realtime import router as voice_realtime_router
@@ -235,7 +235,7 @@ class RealtimeWebSocketAndCatalogTests(unittest.TestCase):
             with client.websocket_connect("/api/v1/voice/realtime") as ws:
                 got_ready = False
                 mount_ev: dict | None = None
-                for _ in range(12):
+                for _ in range(3):
                     msg = ws.receive()
                     if "text" not in msg:
                         continue
@@ -244,13 +244,22 @@ class RealtimeWebSocketAndCatalogTests(unittest.TestCase):
                         got_ready = True
                     elif ev.get("type") == "stage.sandbox" and ev.get("action") == "mount":
                         mount_ev = ev
-                        if got_ready:
-                            break
                 self.assertTrue(got_ready)
+                self.assertIsNone(mount_ev)
+                ws.send_text(json.dumps({"type": "stage.free_board"}))
+                for _ in range(6):
+                    msg = ws.receive()
+                    if "text" not in msg:
+                        continue
+                    ev = json.loads(msg["text"])
+                    if ev.get("type") == "stage.sandbox" and ev.get("action") == "mount":
+                        mount_ev = ev
+                        break
                 self.assertIsNotNone(mount_ev)
                 assert mount_ev is not None
                 self.assertEqual(mount_ev.get("scene_id"), "free_board")
                 self.assertIn("free-canvas", mount_ev.get("html", ""))
+
 
 class _FakeGeminiWebSocket:
     def __init__(self, incoming_frames: list[str]) -> None:

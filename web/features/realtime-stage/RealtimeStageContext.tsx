@@ -16,7 +16,7 @@ import { notifySessionsChanged } from "@/lib/session-events";
 import { activeWorkspaceId } from "@/lib/workspace-scope";
 import RealtimeCoControlPanel from "./RealtimeCoControlPanel";
 import type { RealtimeSeedAttachment } from "./types";
-import { useRealtimeStage } from "./useRealtimeStage";
+import { unlockRealtimeAudioContext, useRealtimeStage } from "./useRealtimeStage";
 
 export type RealtimeLaunchMode = "lesson" | "review" | "retell" | "reading";
 
@@ -119,6 +119,7 @@ export function RealtimeStageProvider({ children }: { children: ReactNode }) {
 
   const openRealtimeStage = useCallback(
     (next?: RealtimeStageLaunchRequest) => {
+      unlockRealtimeAudioContext();
       const normalized = next ?? {};
       boundSessionIdRef.current = normalized.sessionId ?? null;
       setRequest(normalized);

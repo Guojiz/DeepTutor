@@ -7,7 +7,9 @@ import base64
 from contextlib import suppress
 import json
 import logging
+import math
 import re
+import struct
 import time
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
@@ -196,7 +198,8 @@ class GeminiLiveRealtimeAdapter(BaseRealtimeVoiceAdapter):
         self._last_user_turn_text: str = ""
         self._last_model_output_ts: float = 0.0
         self._last_user_speech_ts: float = 0.0
-        self._narration_grace_s: float = 1.6
+        self._vad_speech_frames: int = 0
+        self._narration_grace_s: float = 2.8
         self._narration_max_wait_s: float = 12.0
         self._last_narrated_stage_key: tuple[str, int] | None = None
         self._commentary: CommentaryQueue | None = None
@@ -590,6 +593,29 @@ class GeminiLiveRealtimeAdapter(BaseRealtimeVoiceAdapter):
                 self._standby_audio_buf.append(pcm_bytes)
             await self._ensure_awake(session)
             return
+        # Require sustained RMS speech energy across consecutive frames (and ignore when
+        # tutor audio is playing) before downgrading pending stage narrations.
+        sample_count = len(pcm_bytes) // 2
+        if (
+            sample_count >= 16
+            and self._commentary is not None
+            and self._commentary.pending_count > 0
+            and not session.is_speaker_busy()
+        ):
+            step = max(1, sample_count // 64)
+            samples = struct.unpack(f"<{sample_count}h", pcm_bytes[: sample_count * 2])
+            sampled = [samples[i] for i in range(0, sample_count, step)]
+            rms = math.sqrt(sum(s * s for s in sampled) / max(1, len(sampled)))
+            if rms >= 1000.0:
+                self._vad_speech_frames += 1
+                if self._vad_speech_frames >= 3:
+                    self._vad_speech_frames = 0
+                    self._last_user_speech_ts = time.monotonic()
+                    await self._commentary.on_user_speech()
+            else:
+                self._vad_speech_frames = 0
+        else:
+            self._vad_speech_frames = 0
         await self._send_upstream(
             {
                 "realtimeInput": {

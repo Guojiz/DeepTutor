@@ -602,4 +602,61 @@ describe("RealtimeCoControlPanel", () => {
     expect(settledAfterPreview.action).toBe("send_hd");
     expect(settledAfterPreview.maxEdge).toBe(1600);
   });
+
+  it("never auto-saves blank free_board scratchpads into Space 2 artifacts", async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL) => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const controller = makeController({
+        sandboxHtml: "<html><body><canvas id='free-canvas'></canvas></body></html>",
+        sandboxSceneId: "free_board",
+      });
+      render(<RealtimeCoControlPanel controller={controller} onClose={vi.fn()} />);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      const artifactPosts = fetchMock.mock.calls.filter(([url]) =>
+        String(url).includes("/vibe/artifacts"),
+      );
+      expect(artifactPosts.length).toBe(0);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("keeps audio unmuted when sending text during active voice mode and allows one-click unmute when muted", () => {
+    const setSilentMode = vi.fn();
+    const resumeAudio = vi.fn(async () => {});
+    const sendText = vi.fn();
+    const controller = makeController({
+      micActive: true,
+      silentMode: false,
+      sendText,
+      setSilentMode,
+      resumeAudio,
+    });
+    const { rerender } = render(<RealtimeCoControlPanel controller={controller} onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByTestId("realtime-keyboard-toggle"));
+    fireEvent.change(screen.getByTestId("realtime-text-input"), {
+      target: { value: "y = sin(2x + π/3)" },
+    });
+    fireEvent.click(screen.getByTestId("realtime-send-button"));
+    expect(sendText).toHaveBeenCalledWith("y = sin(2x + π/3)");
+
+    // In explicit silent mode, shows full multi-line reply and 1-tap unmute badge
+    rerender(
+      <RealtimeCoControlPanel
+        controller={makeController({
+          micActive: false,
+          silentMode: true,
+          setSilentMode,
+          resumeAudio,
+        })}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("live-caption")).toHaveTextContent("我把斜率调到 2.0 给你看。");
+    fireEvent.click(screen.getByTestId("silent-text-mode-badge"));
+    expect(setSilentMode).toHaveBeenCalledWith(false);
+    expect(resumeAudio).toHaveBeenCalledTimes(1);
+  });
 });

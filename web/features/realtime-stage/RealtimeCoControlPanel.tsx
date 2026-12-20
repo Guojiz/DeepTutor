@@ -17,12 +17,14 @@ import {
   Mic,
   MicOff,
   MonitorUp,
+  PenTool,
   PhoneOff,
   PictureInPicture2,
   Pin,
   Plus,
   Sparkles,
   Square,
+  Volume2,
   VolumeX,
 } from "lucide-react";
 
@@ -135,7 +137,13 @@ export default function RealtimeCoControlPanel({
     sandboxSceneId,
     sandboxCommands,
     micActive,
+    micLevel = 0,
+    assistantLevel = 0,
+    audioBlocked = false,
+    resumeAudio,
+    openFreeBoard,
     silentMode = false,
+    setSilentMode,
     cameraActive,
     screenShareActive,
     videoStream,
@@ -244,7 +252,11 @@ export default function RealtimeCoControlPanel({
     e.preventDefault();
     const value = (draft || inputRef.current?.value || "").trim();
     if (!value) return;
-    sendText(value);
+    if (silentMode) {
+      sendText(value, { keepAudio: false });
+    } else {
+      sendText(value);
+    }
     setDraft("");
     if (inputRef.current) {
       inputRef.current.value = "";
@@ -408,6 +420,7 @@ export default function RealtimeCoControlPanel({
     if (
       !sandboxHtml ||
       !sandboxSceneId ||
+      sandboxSceneId === "free_board" ||
       sandboxSceneId === "free_whiteboard" ||
       sandboxSceneId.startsWith("art-") ||
       sandboxSceneId === "saved_artifact"
@@ -444,9 +457,9 @@ export default function RealtimeCoControlPanel({
     if (activeHint && dismissedHint !== activeHint) {
       return { kind: "hint" as const, text: activeHint };
     }
-    if ((silentMode || showCaptions) && latestAssistantReply) {
+    if (showCaptions && !silentMode && latestAssistantReply) {
       return {
-        kind: silentMode ? ("silent" as const) : ("caption" as const),
+        kind: "caption" as const,
         text: latestAssistantReply,
       };
     }
@@ -602,13 +615,28 @@ export default function RealtimeCoControlPanel({
           </span>
         ) : null}
         {silentMode ? (
-          <span
+          <button
+            type="button"
+            onClick={() => {
+              setSilentMode?.(false);
+              void resumeAudio?.();
+            }}
             data-testid="silent-text-mode-badge"
-            className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)]/90 px-2.5 py-0.5 text-[11px] font-medium text-[var(--muted-foreground)]"
+            className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)]/90 px-2.5 py-0.5 text-[11px] font-medium text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)]/40 hover:text-[var(--foreground)]"
           >
             <VolumeX size={11} />
-            静音文字模式
-          </span>
+            <span>静音文字 · 点击开启声音</span>
+          </button>
+        ) : audioBlocked ? (
+          <button
+            type="button"
+            onClick={() => void resumeAudio?.()}
+            data-testid="unlock-audio-button"
+            className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300"
+          >
+            <Volume2 size={11} />
+            <span>浏览器暂停了播放 · 点击开启声音</span>
+          </button>
         ) : null}
       </div>
 
@@ -900,13 +928,19 @@ export default function RealtimeCoControlPanel({
           <div className="relative flex h-44 w-44 items-center justify-center">
             <span
               aria-hidden
-              className={`absolute inset-0 rounded-full bg-[var(--primary)]/12 transition-transform duration-700 ${
-                isBusy || micActive ? "scale-110 animate-pulse" : "scale-95"
+              style={{
+                transform: `scale(${(0.95 + Math.max(micLevel, assistantLevel) * 0.32).toFixed(3)})`,
+              }}
+              className={`absolute inset-0 rounded-full bg-[var(--primary)]/12 transition-transform duration-150 ${
+                isBusy || micActive ? "animate-pulse" : ""
               }`}
             />
             <span
               aria-hidden
-              className={`absolute inset-5 rounded-full bg-[var(--primary)]/18 transition-transform duration-500 ${
+              style={{
+                transform: `scale(${(0.98 + Math.max(micLevel, assistantLevel) * 0.22).toFixed(3)})`,
+              }}
+              className={`absolute inset-5 rounded-full bg-[var(--primary)]/18 transition-transform duration-150 ${
                 isBusy ? "scale-105" : "scale-100"
               }`}
             />
@@ -978,7 +1012,7 @@ export default function RealtimeCoControlPanel({
                 {connecting
                   ? "正在连接语音通道…"
                   : silentMode
-                    ? "已切静音文字模式 · 轻点键盘提问或开启麦克风说话"
+                    ? "已切静音文字模式 · 不会外放声音，点左上角或麦克风随时恢复语音"
                     : isBusy
                       ? "导师正在讲解，随时开口即可打断"
                       : micActive
@@ -990,6 +1024,18 @@ export default function RealtimeCoControlPanel({
         </div>
       )}
 
+      {/* 静音文字模式下清晰展示完整多行回复（不再截断成一行小条） */}
+      {silentMode && latestAssistantReply && retellPhase !== "compare" && !statusSlot ? (
+        <div
+          data-testid="live-caption"
+          className={`absolute left-1/2 z-30 max-h-40 w-[min(560px,calc(100vw-40px))] -translate-x-1/2 overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--card)]/95 px-4 py-3 text-[13.5px] leading-relaxed text-[var(--foreground)] shadow-lg backdrop-blur-md transition-[bottom] duration-150 ${
+            keyboardOpen || plusMenuOpen ? "bottom-[152px]" : "bottom-[92px]"
+          }`}
+        >
+          <p className="whitespace-pre-wrap">{latestAssistantReply}</p>
+        </div>
+      ) : null}
+
       {/* 唯一互斥底部状态槽位（错误 / 交权 / 提示 / 静音回复，绝不叠罗汉） */}
       {statusSlot ? (
         <div
@@ -998,11 +1044,13 @@ export default function RealtimeCoControlPanel({
               ? "stage-handoff-banner"
               : statusSlot.kind === "hint"
                 ? "stage-active-hint"
-                : statusSlot.kind === "caption" || statusSlot.kind === "silent"
+                : statusSlot.kind === "caption"
                   ? "live-caption"
                   : "stage-status-slot"
           }
-          className={`absolute bottom-[88px] left-1/2 z-30 flex max-w-[min(620px,calc(100vw-48px))] -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-1.5 text-[12.5px] shadow-sm backdrop-blur-md ${
+          className={`absolute left-1/2 z-30 flex max-w-[min(620px,calc(100vw-48px))] -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-1.5 text-[12.5px] shadow-sm backdrop-blur-md transition-[bottom] duration-150 ${
+            keyboardOpen || plusMenuOpen ? "bottom-[148px]" : "bottom-[88px]"
+          } ${
             statusSlot.kind === "error"
               ? "border-red-500/40 bg-red-500/90 text-white"
               : statusSlot.kind === "handoff"
@@ -1073,7 +1121,7 @@ export default function RealtimeCoControlPanel({
               type="text"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="静音文字提问或补充公式…"
+              placeholder={silentMode ? "静音文字提问或补充公式…" : "输入文字或公式（导师仍会语音回复）…"}
               aria-label="输入消息"
               data-testid="realtime-text-input"
               autoFocus
@@ -1140,6 +1188,18 @@ export default function RealtimeCoControlPanel({
             >
               <MonitorUp size={14} />
               <span>{screenShareActive ? "停止共享" : "共享屏幕"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPlusMenuOpen(false);
+                openFreeBoard?.();
+              }}
+              data-testid="open-free-board-action"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-medium text-[var(--foreground)] hover:bg-[var(--secondary)]"
+            >
+              <PenTool size={14} />
+              <span>自由草稿纸</span>
             </button>
             <button
               type="button"

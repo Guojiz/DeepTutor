@@ -925,9 +925,9 @@ class MultiLayerTeachingOrchestrator:
                             cfg,
                             prompt=prompt,
                             system_prompt=system_prompt,
-                            max_retries=0,
+                            max_retries=1,
                         ),
-                        timeout=22.0,
+                        timeout=45.0,
                     )
                     extracted = _extract_html_fragment(raw)
                     valid, reason = _validate_generated_stage_html(extracted)
@@ -938,9 +938,7 @@ class MultiLayerTeachingOrchestrator:
                         last_error = f"模型 {model_name} 生成的白板未通过交互校验：{reason}"
                 except Exception as exc:
                     last_error = str(exc) or exc.__class__.__name__
-                    logger.warning(
-                        "Stage builder failed (%s): %s", model_name, last_error
-                    )
+                    logger.warning("Stage builder failed (%s): %s", model_name, last_error)
 
         if not generated_html:
             err_msg = last_error or "白板生成失败"

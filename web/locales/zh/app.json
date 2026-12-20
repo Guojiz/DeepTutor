@@ -6985,7 +6985,7 @@
   "Documents become searchable right after upload without configuring an embedding model.": "上传资料后立即可搜，无需配置 Embedding 模型。",
   "Expired · Tap to refresh": "已过期 · 点击刷新",
   "Fix by voice": "语音纠偏",
-  "Gaps & Retell": "错因与复述",
+  "Gaps & Retell": "错因复述",
   "HTTPS secure context ready": "HTTPS 安全通道就绪",
   "Inspect changes": "查看变动",
   "Instant zero-config retrieval": "免配置即时检索",
@@ -7011,6 +7011,6 @@
   "Valid for {{seconds}}s": "有效剩余 {{seconds}} 秒",
   "Your model": "你的模型",
   "Zero-config local index · no embedding model required": "免配置本地索引 · 无需 Embedding 模型",
-  "Model cards": "解题模型卡",
+  "Model cards": "模型卡",
   "Interactive board": "互动白板"
 }

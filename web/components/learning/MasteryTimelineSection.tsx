@@ -55,7 +55,8 @@ function matchesSubject(itemSubject: string | undefined, targetSubject: string |
   if (!targetSubject || !targetSubject.trim()) return true;
   const candidate = (itemSubject || "").trim().toLowerCase();
   const target = targetSubject.trim().toLowerCase();
-  if (!candidate || candidate === "general") return true;
+  if (target === "general") return !candidate || candidate === "general";
+  if (!candidate || candidate === "general") return false;
   return candidate === target || candidate.includes(target) || target.includes(candidate);
 }
 
@@ -178,7 +179,13 @@ export function MasteryTimelineSection({
     [artifacts, effectiveSubject],
   );
   const modelArtifacts = useMemo(
-    () => scopedArtifacts.filter((art) => art.layer !== "L3_retell"),
+    () =>
+      scopedArtifacts.filter(
+        (art) =>
+          art.layer !== "L3_retell" &&
+          art.title !== "free_board" &&
+          art.title !== "free_whiteboard",
+      ),
     [scopedArtifacts],
   );
   const retellArtifacts = useMemo(
@@ -299,13 +306,13 @@ export function MasteryTimelineSection({
             type="button"
             data-testid={`ledger-tab-${id}`}
             onClick={() => setActiveTab(id)}
-            className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-medium transition-colors ${
+            className={`inline-flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
               activeTab === id
                 ? "bg-[var(--card)] text-[var(--foreground)] shadow-xs"
                 : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
             }`}
           >
-            <Icon size={12} />
+            <Icon size={11} className="shrink-0" />
             <span className="truncate">{label}</span>
             {count > 0 ? (
               <span className="text-[10px] tabular-nums opacity-70">{count}</span>

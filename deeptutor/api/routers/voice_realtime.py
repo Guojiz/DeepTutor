@@ -571,14 +571,6 @@ async def realtime_voice_ws(ws: WebSocket) -> None:
                 ],
             )
         )
-        if not session.stage.snapshot.sandbox_mounted:
-            await session.emit_sandbox(
-                StageSandboxAction(
-                    action="mount",
-                    scene_id="free_board",
-                    html=FREE_WHITEBOARD_HTML,
-                )
-            )
 
         while not closed:
             message = await ws.receive()
@@ -672,6 +664,14 @@ async def realtime_voice_ws(ws: WebSocket) -> None:
                 state = frame.get("state")
                 if isinstance(state, dict):
                     session.stage.ingest_stage_state(state)
+            elif frame_type == "stage.free_board":
+                await session.emit_sandbox(
+                    StageSandboxAction(
+                        action="mount",
+                        scene_id="free_board",
+                        html=FREE_WHITEBOARD_HTML,
+                    )
+                )
             elif frame_type == "playback.state":
                 session.update_client_playback(
                     playing=bool(frame.get("playing")),
